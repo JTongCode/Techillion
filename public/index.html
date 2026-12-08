@@ -3,79 +3,132 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Off the Grid: the tech answer nobody else gave</title>
+<title>Off the grid: dive for the rarest tech answer</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
-<link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:wght@500;800&family=Instrument+Sans:wght@400;600&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Silkscreen:wght@400;700&family=VT323&display=swap" rel="stylesheet">
 <style>
-:root{--paper:#eef0f3;--ink:#18202c;--muted:#5d6878;--cobalt:#2540e8;--amber:#ffb41f;--line:#c9ced8;--card:#fff}
-@media(prefers-color-scheme:dark){:root{--paper:#121722;--ink:#eef0f3;--muted:#9aa5b6;--line:#2c3547;--card:#1a2130;--cobalt:#7d92ff}}
+:root{--abyss:#050b16;--line:#1d4a6e;--ink:#dff3ff;--muted:#7f98b3;--cyan:#3fd0e6;--pink:#ff4f81;--gold:#ffd166}
 *{box-sizing:border-box}
-body{margin:0;background:var(--paper);color:var(--ink);font:17px/1.5 "Instrument Sans",system-ui,sans-serif}
-main{max-width:620px;margin:0 auto;padding:40px 20px 64px}
-h1,h2,.big{font-family:"Bricolage Grotesque",system-ui,sans-serif;line-height:1.05;margin:0}
-h1{font-size:clamp(40px,9vw,64px);font-weight:800;letter-spacing:-.02em}
-h2{font-size:clamp(26px,5vw,34px);font-weight:500}
-p.sub{color:var(--muted);margin:12px 0 28px}
-section[hidden]{display:none}
-input{width:100%;font:inherit;padding:14px 16px;border:2px solid var(--line);border-radius:10px;background:var(--card);color:var(--ink)}
-input:focus,button:focus-visible{outline:3px solid var(--cobalt);outline-offset:2px}
-button{font:600 17px "Instrument Sans",sans-serif;padding:14px 22px;border:0;border-radius:10px;background:var(--cobalt);color:#fff;cursor:pointer;margin-top:12px}
+html{background:var(--abyss)}
+body{margin:0;min-height:100vh;color:var(--ink);font:22px/1.25 "VT323",ui-monospace,Menlo,monospace;overflow-x:hidden;
+  background:radial-gradient(ellipse 80% 40% at 50% -5%,#1b5a86 0%,transparent 70%),linear-gradient(#0b2a4a 0%,#08182e 45%,var(--abyss) 100%) fixed}
+body::after{content:"";position:fixed;inset:0;pointer-events:none;z-index:9;background:repeating-linear-gradient(0deg,rgba(0,0,0,.22) 0 1px,transparent 1px 3px)}
+.bub{position:fixed;bottom:-30px;border:2px solid rgba(63,208,230,.35);border-radius:50%;animation:rise linear infinite;pointer-events:none}
+@keyframes rise{to{transform:translateY(-110vh) translateX(18px);opacity:0}}
+main{position:relative;z-index:2;max-width:680px;margin:0 auto;padding:28px 20px 80px}
+section:not([hidden]){animation:in .35s ease-out}
+@keyframes in{from{opacity:0;transform:translateY(10px)}}
+.top{display:flex;justify-content:space-between;align-items:baseline;gap:12px;margin-bottom:26px}
+.logo{margin:0;font:700 clamp(28px,8vw,50px)/1 "Silkscreen",monospace;letter-spacing:.04em;text-shadow:3px 0 var(--pink),-3px 0 var(--cyan);animation:glitch 6s steps(1) infinite}
+@keyframes glitch{0%,92%,100%{text-shadow:3px 0 var(--pink),-3px 0 var(--cyan)}94%{text-shadow:-5px 0 var(--pink),5px 0 var(--cyan)}96%{text-shadow:6px 1px var(--pink),-2px -1px var(--cyan)}}
+.tag,.lbl,.hud,.depth{font:400 13px "Silkscreen",monospace;letter-spacing:.2em;text-transform:uppercase;color:var(--muted)}
+.lbl{display:flex;align-items:center;gap:12px;margin:34px 0 12px}
+.lbl::after{content:"";flex:1;border-top:1px dashed var(--line)}
+.lead{font-size:28px;margin:0 0 22px;max-width:30em}
+.panel{border:2px solid var(--line);background:rgba(7,21,38,.78);padding:18px 20px;box-shadow:0 0 0 2px var(--abyss),0 0 26px rgba(63,208,230,.12)}
+h2#q{margin:0 0 4px;font:400 clamp(30px,6vw,42px)/1.05 "VT323",monospace;color:#fff}
+.hint{margin:0;color:var(--muted)}
+.hud{display:flex;justify-content:space-between}
+.o2{display:flex;align-items:center;gap:10px;margin:10px 0 20px}
+.o2 b{font:700 13px "Silkscreen",monospace;color:var(--cyan);min-width:3ch}
+.timer{flex:1;height:16px;border:2px solid var(--line);padding:2px;background:#04101f}
+.timer i{display:block;height:100%;width:100%;background:repeating-linear-gradient(90deg,var(--cyan) 0 8px,transparent 8px 10px);transition:width .1s linear}
+.timer.low i{background:repeating-linear-gradient(90deg,var(--pink) 0 8px,transparent 8px 10px);animation:blink .5s steps(2) infinite}
+@keyframes blink{50%{opacity:.45}}
+.prompt{display:flex;align-items:center;gap:10px;margin:18px 0 6px;padding:4px 14px;border:2px solid var(--line);background:#04101f}
+.prompt:focus-within{border-color:var(--cyan);box-shadow:0 0 16px rgba(63,208,230,.3)}
+.prompt span{color:var(--pink);font-size:30px}
+input{flex:1;min-width:0;padding:8px 0;border:0;outline:0;background:none;color:var(--cyan);font:inherit;font-size:30px}
+input::placeholder{color:#35566f}
+button{margin-top:16px;padding:16px 26px;border:2px solid var(--abyss);background:var(--pink);color:#1a0610;font:700 14px "Silkscreen",monospace;letter-spacing:.18em;text-transform:uppercase;cursor:pointer;box-shadow:0 5px 0 #8a1f45}
+button:active{transform:translateY(4px);box-shadow:0 1px 0 #8a1f45}
+button.ghost{background:transparent;color:var(--cyan);border-color:var(--cyan);box-shadow:0 5px 0 #0d4656}
 button:disabled{opacity:.5;cursor:wait}
-.row{display:flex;justify-content:space-between;color:var(--muted);font-size:15px;margin-bottom:18px}
-.big{font-size:96px;font-weight:800;color:var(--cobalt)}
-.timer{height:8px;background:var(--line);border-radius:4px;overflow:hidden;margin:0 0 20px}
-.timer i{display:block;height:100%;width:100%;background:var(--cobalt);transition:width .1s linear}
-.timer.low i{background:var(--amber)}
-#clock{font-weight:600;color:var(--ink)}
-.tier{padding:10px 14px;border:2px solid var(--line);border-radius:10px;margin:8px 0;background:var(--card)}
-.tier.mine{border-color:var(--amber);background:color-mix(in srgb,var(--amber) 14%,var(--card))}
-.tier b{display:block}.tier span{color:var(--muted);font-size:15px}
-.bar{display:grid;grid-template-columns:minmax(90px,35%) 1fr 52px;gap:10px;align-items:center;margin:8px 0;font-size:15px}
-.bar i{display:block;height:14px;border-radius:7px;background:var(--line)}
-.bar.mine i{background:var(--amber)} .bar.mine b{font-weight:600}
-.bar span:last-child{text-align:right;color:var(--muted)}
-ol{padding-left:22px} li{margin:4px 0}
-.err{color:#c0392b;min-height:1.4em;margin-top:10px}
+button:focus-visible{outline:3px solid var(--gold);outline-offset:3px}
+.btns{display:flex;gap:12px}.btns button{flex:1}
+.err{min-height:1.3em;margin-top:10px;color:var(--pink)}
+.score{font:700 clamp(72px,20vw,124px)/1 "Silkscreen",monospace;color:var(--tc,var(--cyan));text-shadow:4px 4px 0 rgba(0,0,0,.4),0 0 32px color-mix(in srgb,var(--tc,var(--cyan)) 45%,transparent)}
+.tline{display:flex;align-items:baseline;gap:14px;flex-wrap:wrap;margin:6px 0 4px}
+.tname{font:700 20px "Silkscreen",monospace;letter-spacing:.1em;color:var(--tc)}
+.depth{color:var(--cyan)}
+.note{font-size:26px;margin:4px 0 0}
+.tier{display:grid;grid-template-columns:42px 70px 1fr;align-items:center;gap:6px;padding:9px 12px;border-bottom:1px solid #12304d}
+.tier.mine{background:color-mix(in srgb,var(--tc) 15%,transparent);box-shadow:inset 4px 0 0 var(--tc)}
+.tier .ic{font-size:26px}.tier .pt{font:700 13px "Silkscreen",monospace;color:var(--tc)}
+.tier b{font-weight:400;color:var(--tc)}.tier small{display:block;font-size:19px;color:var(--muted)}
+.sea{position:relative;height:250px;margin-bottom:44px;border-top:2px solid var(--cyan);background:linear-gradient(rgba(63,208,230,.12),rgba(5,11,22,0))}
+.col{position:absolute;top:0;bottom:0}
+.col .ln{position:absolute;left:50%;top:0;width:2px;margin-left:-1px;background:var(--tc);opacity:.7}
+.col .ic{position:absolute;left:50%;font-size:26px;transform:translate(-50%,-50%);filter:drop-shadow(0 0 8px var(--tc))}
+.col .p{position:absolute;left:calc(50% + 20px);font:700 12px "Silkscreen",monospace;color:var(--tc);transform:translateY(-50%)}
+.col .n{position:absolute;bottom:-30px;width:100%;text-align:center;font:12px "Silkscreen",monospace;color:var(--muted)}
+.lb{margin:0;padding:0;list-style:none;counter-reset:r}
+.lb li{counter-increment:r;display:flex;gap:14px;padding:8px 2px;border-bottom:1px solid #12304d}
+.lb li::before{content:counter(r);min-width:2ch;font:700 13px "Silkscreen",monospace;color:var(--cyan);padding-top:5px}
+.lb .nm{flex:1}.lb .sc{color:var(--gold);font-size:26px}
+@media(prefers-reduced-motion:reduce){.bub{display:none}*{animation:none!important}}
 </style>
 </head>
-<body><main>
-<section id="start">
-  <h1>Off the grid</h1>
-  <p class="sub">Five tech questions. The fewer people who give your answer, the more you score.</p>
-  <input id="name" maxlength="20" placeholder="Your name" autocomplete="nickname">
-  <button id="go">Start playing</button>
-  <div class="err" id="err0"></div>
-  <h2 style="margin-top:40px">Top scores</h2><ol id="lb0"></ol>
-</section>
+<body>
+<main>
+  <header class="top"><h1 class="logo">OFF THE GRID</h1><span class="tag" id="tag">Ready to dive</span></header>
 
-<section id="play" hidden>
-  <div class="row"><span id="round"></span><span id="clock"></span><span id="cat"></span></div>
-  <div class="timer" id="timer"><i id="fill"></i></div>
-  <h2 id="q"></h2>
-  <p class="sub">Keep it short: one to four words.</p>
-  <input id="ans" maxlength="60" placeholder="Your answer" autocomplete="off">
-  <button id="send">Lock in answer</button>
-  <div class="err" id="err1"></div>
-</section>
+  <section id="start">
+    <p class="lead">Five tech prompts. Twenty seconds each. The rarer your answer, the deeper you sink.</p>
+    <div class="prompt"><span>&gt;</span><input id="name" aria-label="Your name" maxlength="20" placeholder="enter your name" autocomplete="nickname"></div>
+    <button id="go">Start dive</button>
+    <div class="err" id="err0"></div>
+    <div class="lbl">Hall of the deep</div><ol class="lb" id="lb0"></ol>
+  </section>
 
-<section id="reveal" hidden>
-  <div class="big" id="pts"></div>
-  <p id="msg" class="sub"></p>
-  <div id="bars"></div>
-  <button id="next">Next question</button>
-</section>
+  <section id="play" hidden>
+    <div class="hud"><span id="round"></span><span id="cat"></span></div>
+    <div class="o2"><b>O₂</b><div class="timer" id="timer"><i id="fill"></i></div><b id="clock"></b></div>
+    <div class="panel"><h2 id="q"></h2><p class="hint">One to four words. Go deeper than the obvious.</p></div>
+    <div class="prompt"><span>&gt;</span><input id="ans" aria-label="Your answer" maxlength="60" placeholder="your answer" autocomplete="off"></div>
+    <button id="send">Lock in</button>
+    <div class="err" id="err1"></div>
+  </section>
 
-<section id="end" hidden>
-  <p class="sub">Final score</p>
-  <div class="big" id="final"></div>
-  <h2 style="margin-top:28px">Top scores</h2><ol id="lb1"></ol>
-  <button id="again">Play again</button>
-</section>
+  <section id="reveal" hidden>
+    <div class="score" id="pts"></div>
+    <div class="tline"><span class="tname" id="tname"></span><span class="depth" id="depth"></span></div>
+    <p class="note" id="msg" aria-live="polite"></p>
+    <div class="lbl">The bearing</div><div id="bars"></div>
+    <button id="next">Next</button>
+  </section>
+
+  <section id="end" hidden>
+    <div class="lbl" style="margin-top:0">Final depth</div>
+    <div class="score" id="final"></div><div class="depth" id="depth2"></div>
+    <div class="lbl">Dive log</div><div class="sea" id="sea"></div>
+    <div class="lbl">Hall of the deep</div><ol class="lb" id="lb1"></ol>
+    <div class="btns"><button id="copy">Copy result</button><button class="ghost" id="again">Dive again</button></div>
+  </section>
 </main>
 <script>
 const $ = s => document.querySelector(s);
-const show = n => ['start','play','reveal','end'].forEach(s => $('#'+s).hidden = s !== n);
-let game, state, SECONDS = 20, timerId, deadline, expired = false;
+const TAGS = { start:'Ready to dive', play:'Dive in progress', reveal:'Dive in progress', end:'Dive complete' };
+const show = n => { ['start','play','reveal','end'].forEach(s => $('#'+s).hidden = s !== n); $('#tag').textContent = TAGS[n]; scrollTo(0, 0); };
+let game, state, SECONDS = 20, timerId, deadline, expired = false, log = [];
+
+const TIER = {
+  deep_cut:   { n:'Deep cut',   i:'🐙', c:'#ffd166', note:'Rare, but a real answer. Top marks.' },
+  squid:      { n:'Squid',      i:'🦑', c:'#ff4f81', note:'Uncommon and clever.' },
+  fish:       { n:'Fish',       i:'🐟', c:'#4ade80', note:'Known, but not the first thing people say.' },
+  krill:      { n:'Krill',      i:'🦐', c:'#3fd0e6', note:'A popular pick.' },
+  plankton:   { n:'Plankton',   i:'🫧', c:'#8fa6bf', note:'The obvious answer. Everyone goes here first.' },
+  too_clever: { n:'Too clever', i:'🪼', c:'#a78bfa', note:'So obscure or jokey it barely counts as an answer.' },
+};
+const MUTED = '#7f98b3';
+
+// drifting bubbles
+for (let i = 0; i < 12; i++) {
+  const b = document.createElement('span'), s = 6 + Math.random() * 16;
+  b.className = 'bub';
+  b.style.cssText = `left:${Math.random()*100}%;width:${s}px;height:${s}px;animation-duration:${9+Math.random()*14}s;animation-delay:${-Math.random()*20}s`;
+  document.body.append(b);
+}
 
 async function api(path, body) {
   const r = await fetch('/api/' + path, body ? { method:'POST', headers:{'Content-Type':'application/json'}, body:JSON.stringify(body) } : undefined);
@@ -83,99 +136,121 @@ async function api(path, body) {
   if (!r.ok) throw new Error(d.error || 'Something went wrong. Try again.');
   return d;
 }
-async function board(el) {
+function el(tag, cls, text) { const e = document.createElement(tag); if (cls) e.className = cls; if (text != null) e.textContent = text; return e; }
+
+async function board(list) {
   const rows = await api('leaderboard');
-  el.replaceChildren(...rows.map(r => Object.assign(document.createElement('li'), { textContent: `${r.player}: ${r.total}` })));
-  if (!rows.length) el.textContent = 'No scores yet. Be the first.';
+  list.replaceChildren(...rows.map(r => { const li = el('li'); li.append(el('span','nm',r.player), el('span','sc',r.total)); return li; }));
+  if (!rows.length) list.replaceChildren(el('li','', 'No dives logged yet. Be the first.'));
 }
+
+// ---- question + oxygen timer ----
 function ask(round, q) {
-  $('#round').textContent = `Question ${round} of ${game.rounds}`;
+  $('#round').textContent = `Prompt ${round}/${game.rounds}`;
   $('#cat').textContent = q.category || '';
   $('#q').textContent = q.text;
   $('#ans').value = ''; $('#err1').textContent = '';
   expired = false;
   show('play'); $('#ans').focus();
-  api(`game/${game.id}/begin`, {}).catch(() => {});  // tell the server the clock starts now
+  api(`game/${game.id}/begin`, {}).catch(() => {});   // the server's clock starts when the question is visible
   startTimer();
 }
-
-// ---- 20-second countdown ----
 function startTimer() {
   clearInterval(timerId);
   deadline = Date.now() + SECONDS * 1000;
-  tick();
-  timerId = setInterval(tick, 100);
+  tick(); timerId = setInterval(tick, 100);
 }
 function tick() {
   const left = Math.max(0, deadline - Date.now());
   $('#clock').textContent = Math.ceil(left / 1000) + 's';
   $('#fill').style.width = (left / (SECONDS * 1000)) * 100 + '%';
   $('#timer').classList.toggle('low', left <= 5000);
-  if (left === 0) { clearInterval(timerId); expired = true; submit(true); }  // out of time: skip the question
+  if (left === 0) { clearInterval(timerId); expired = true; submit(true); }   // out of oxygen: skip
 }
-const TIER = {
-  deep_cut:   ['Deep cut',   'Rare, but a real answer. Top marks.'],
-  squid:      ['Squid',      'Uncommon and clever.'],
-  fish:       ['Fish',       "Known, but not the first thing people say."],
-  krill:      ['Krill',      'A popular pick.'],
-  plankton:   ['Plankton',   'The obvious answer. Everyone goes here first.'],
-  too_clever: ['Too clever', 'So obscure or jokey it barely counts as an answer.'],
-};
+
+// ---- reveal ----
 function ladder(r) {
   $('#bars').replaceChildren(...r.ladder.map(row => {
-    const d = document.createElement('div');
-    d.className = 'tier' + (row.tier === r.tier ? ' mine' : '');
-    const h = document.createElement('b');
-    h.textContent = `${TIER[row.tier][0]} · ${row.points} pts`;
-    const e = document.createElement('span');
+    const t = TIER[row.tier], d = el('div', 'tier' + (row.tier === r.tier ? ' mine' : ''));
+    d.style.setProperty('--tc', t.c);
     const names = row.tier === r.tier ? [`${r.label} (you)`, ...row.examples] : row.examples;
-    e.textContent = names.join(', ') || '(no answers yet)';
-    d.append(h, e);
+    const txt = el('div'); txt.append(el('b', '', t.n), el('small', '', names.join(', ') || 'no answers yet'));
+    d.append(el('span','ic',t.i), el('span','pt',`${row.points} pts`), txt);
     return d;
   }));
 }
+function reveal(r) {
+  const t = r.valid ? TIER[r.tier] : null;
+  $('#reveal').style.setProperty('--tc', t ? t.c : MUTED);
+  $('#pts').textContent = '+' + r.points;
+  $('#tname').textContent = t ? `${t.i} ${t.n}` : 'No score';
+  $('#depth').textContent = `-${(r.points * 10).toLocaleString()}m`;
+  if (t) {
+    $('#msg').textContent = t.note + (r.others > 0 ? ` ${r.others} other player${r.others > 1 ? 's' : ''} said this too.` : '');
+    ladder(r);
+  } else {
+    $('#msg').textContent = r.skipped ? 'Out of oxygen! Question skipped, 0 points.' : 'That didn’t count. Stay on topic to score.';
+    $('#bars').replaceChildren();
+  }
+  $('#next').textContent = state.done ? 'See final depth' : 'Next prompt';
+}
 
+// ---- final screen ----
+function countUp(node, to) {
+  const t0 = performance.now();
+  (function f(t) { const p = Math.min(1, (t - t0) / 900); node.textContent = Math.round(to * (1 - (1 - p) ** 3)); if (p < 1) requestAnimationFrame(f); })(t0);
+}
+function diveLog() {
+  $('#sea').replaceChildren(...log.map((e, i) => {
+    const t = TIER[e.tier], y = 4 + e.points * 0.84;      // % down the water column
+    const c = el('div', 'col'); c.style.cssText = `left:${i*100/log.length}%;width:${100/log.length}%;--tc:${t ? t.c : MUTED}`;
+    const ln = el('div', 'ln'); ln.style.height = y + '%';
+    const ic = el('div', 'ic', t ? t.i : '✕'); ic.style.top = y + '%';
+    const p = el('div', 'p', e.points); p.style.top = y + '%';
+    c.append(ln, ic, p, el('div', 'n', i + 1));
+    return c;
+  }));
+}
+function finish() {
+  show('end');
+  countUp($('#final'), state.total);
+  $('#depth2').textContent = `-${(state.total * 10).toLocaleString()}m`;
+  diveLog(); board($('#lb1'));
+}
+
+// ---- actions ----
 $('#go').onclick = async () => {
   $('#go').disabled = true; $('#err0').textContent = '';
   try {
     game = await api('game', { name: $('#name').value });
-    SECONDS = game.seconds || 20;
+    SECONDS = game.seconds || 20; log = [];
     ask(1, game.question);
   } catch (e) { $('#err0').textContent = e.message; }
   $('#go').disabled = false;
 };
 async function submit(timedOut = false) {
-  if ($('#send').disabled) return;                         // already sending
+  if ($('#send').disabled) return;
   if (!timedOut && !$('#ans').value.trim()) { $('#err1').textContent = 'Type an answer first.'; return; }
-  clearInterval(timerId);                                  // stop the clock while we wait for the server
+  clearInterval(timerId);
   $('#send').disabled = true;
   try {
     state = await api(`game/${game.id}/answer`, timedOut ? { timedOut: true } : { answer: $('#ans').value });
     const r = state.result;
-    $('#pts').textContent = '+' + r.points;
-    if (r.valid) {
-      const [name, note] = TIER[r.tier];
-      $('#msg').textContent = `${name}: ${note}` + (r.others > 0 ? ` ${r.others} other player${r.others > 1 ? 's' : ''} said this too.` : '');
-      ladder(r);
-    } else if (r.skipped) {
-      $('#msg').textContent = "Time's up! Question skipped, 0 points.";
-      $('#bars').replaceChildren();
-    } else {
-      $('#msg').textContent = "That didn't count. Stay on topic to score.";
-      $('#bars').replaceChildren();
-    }
-    $('#next').textContent = state.done ? 'See final score' : 'Next question';
-    show('reveal');
+    log.push(r.valid ? { tier: r.tier, points: r.points } : { tier: null, points: 0 });
+    reveal(r); show('reveal');
   } catch (e) { $('#err1').textContent = e.message; }
   $('#send').disabled = false;
 }
 $('#send').onclick = () => submit(expired);
 $('#ans').addEventListener('keydown', e => e.key === 'Enter' && $('#send').click());
-$('#next').onclick = async () => {
-  if (!state.done) return ask(state.round, state.next);
-  $('#final').textContent = state.total; show('end'); board($('#lb1'));
-};
+$('#name').addEventListener('keydown', e => e.key === 'Enter' && $('#go').click());
+$('#next').onclick = () => state.done ? finish() : ask(state.round, state.next);
 $('#again').onclick = () => { show('start'); board($('#lb0')); };
+$('#copy').onclick = async () => {
+  const text = `Off the grid ▸ ${state.total} pts (-${(state.total * 10).toLocaleString()}m)\n` + log.map(e => (TIER[e.tier] || { i:'✕' }).i).join('');
+  try { await navigator.clipboard.writeText(text); $('#copy').textContent = 'Copied!'; } catch { $('#copy').textContent = 'Copy failed'; }
+  setTimeout(() => $('#copy').textContent = 'Copy result', 1800);
+};
 board($('#lb0'));
 </script>
 </body>
