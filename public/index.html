@@ -23,6 +23,10 @@ button{font:600 17px "Instrument Sans",sans-serif;padding:14px 22px;border:0;bor
 button:disabled{opacity:.5;cursor:wait}
 .row{display:flex;justify-content:space-between;color:var(--muted);font-size:15px;margin-bottom:18px}
 .big{font-size:96px;font-weight:800;color:var(--cobalt)}
+.timer{height:8px;background:var(--line);border-radius:4px;overflow:hidden;margin:0 0 20px}
+.timer i{display:block;height:100%;width:100%;background:var(--cobalt);transition:width .1s linear}
+.timer.low i{background:var(--amber)}
+#clock{font-weight:600;color:var(--ink)}
 .tier{padding:10px 14px;border:2px solid var(--line);border-radius:10px;margin:8px 0;background:var(--card)}
 .tier.mine{border-color:var(--amber);background:color-mix(in srgb,var(--amber) 14%,var(--card))}
 .tier b{display:block}.tier span{color:var(--muted);font-size:15px}
@@ -45,7 +49,8 @@ ol{padding-left:22px} li{margin:4px 0}
 </section>
 
 <section id="play" hidden>
-  <div class="row"><span id="round"></span><span id="cat"></span></div>
+  <div class="row"><span id="round"></span><span id="clock"></span><span id="cat"></span></div>
+  <div class="timer" id="timer"><i id="fill"></i></div>
   <h2 id="q"></h2>
   <p class="sub">Keep it short: one to four words.</p>
   <input id="ans" maxlength="60" placeholder="Your answer" autocomplete="off">
@@ -70,7 +75,7 @@ ol{padding-left:22px} li{margin:4px 0}
 <script>
 const $ = s => document.querySelector(s);
 const show = n => ['start','play','reveal','end'].forEach(s => $('#'+s).hidden = s !== n);
-let game, state;
+let game, state, SECONDS = 20, timerId, deadline, expired = false;
 
 async function api(path, body) {
   const r = await fetch('/api/' + path, body ? { method:'POST', headers:{'Content-Type':'application/json'}, body:JSON.stringify(body) } : undefined);
@@ -88,7 +93,25 @@ function ask(round, q) {
   $('#cat').textContent = q.category || '';
   $('#q').textContent = q.text;
   $('#ans').value = ''; $('#err1').textContent = '';
+  expired = false;
   show('play'); $('#ans').focus();
+  api(`game/${game.id}/begin`, {}).catch(() => {});  // tell the server the clock starts now
+  startTimer();
+}
+
+// ---- 20-second countdown ----
+function startTimer() {
+  clearInterval(timerId);
+  deadline = Date.now() + SECONDS * 1000;
+  tick();
+  timerId = setInterval(tick, 100);
+}
+function tick() {
+  const left = Math.max(0, deadline - Date.now());
+  $('#clock').textContent = Math.ceil(left / 1000) + 's';
+  $('#fill').style.width = (left / (SECONDS * 1000)) * 100 + '%';
+  $('#timer').classList.toggle('low', left <= 5000);
+  if (left === 0) { clearInterval(timerId); expired = true; submit(true); }  // out of time: skip the question
 }
 const TIER = {
   deep_cut:   ['Deep cut',   'Rare, but a real answer. Top marks.'],
@@ -116,21 +139,27 @@ $('#go').onclick = async () => {
   $('#go').disabled = true; $('#err0').textContent = '';
   try {
     game = await api('game', { name: $('#name').value });
+    SECONDS = game.seconds || 20;
     ask(1, game.question);
   } catch (e) { $('#err0').textContent = e.message; }
   $('#go').disabled = false;
 };
-$('#send').onclick = async () => {
-  if (!$('#ans').value.trim()) { $('#err1').textContent = 'Type an answer first.'; return; }
+async function submit(timedOut = false) {
+  if ($('#send').disabled) return;                         // already sending
+  if (!timedOut && !$('#ans').value.trim()) { $('#err1').textContent = 'Type an answer first.'; return; }
+  clearInterval(timerId);                                  // stop the clock while we wait for the server
   $('#send').disabled = true;
   try {
-    state = await api(`game/${game.id}/answer`, { answer: $('#ans').value });
+    state = await api(`game/${game.id}/answer`, timedOut ? { timedOut: true } : { answer: $('#ans').value });
     const r = state.result;
     $('#pts').textContent = '+' + r.points;
     if (r.valid) {
       const [name, note] = TIER[r.tier];
       $('#msg').textContent = `${name}: ${note}` + (r.others > 0 ? ` ${r.others} other player${r.others > 1 ? 's' : ''} said this too.` : '');
       ladder(r);
+    } else if (r.skipped) {
+      $('#msg').textContent = "Time's up! Question skipped, 0 points.";
+      $('#bars').replaceChildren();
     } else {
       $('#msg').textContent = "That didn't count. Stay on topic to score.";
       $('#bars').replaceChildren();
@@ -139,7 +168,8 @@ $('#send').onclick = async () => {
     show('reveal');
   } catch (e) { $('#err1').textContent = e.message; }
   $('#send').disabled = false;
-};
+}
+$('#send').onclick = () => submit(expired);
 $('#ans').addEventListener('keydown', e => e.key === 'Enter' && $('#send').click());
 $('#next').onclick = async () => {
   if (!state.done) return ask(state.round, state.next);

@@ -28,6 +28,8 @@ const {
 } = process.env;
 
 const ROUNDS = 5;                        // questions per game
+const QUESTION_SECONDS = 20;             // time allowed per question
+const GRACE_MS = 3000;                   // slack for network lag before the server treats an answer as late
 
 // Familiarity tiers and the points each is worth, from rarest to most obvious.
 // "too_clever" is the penalty tier: so obscure, jokey or contrived that it barely answers the question.
@@ -78,6 +80,12 @@ db.exec(`
     done    INTEGER DEFAULT 0
   );
 `);
+
+// Older databases don't have the question timer column yet: add it.
+const gameColumns = db.prepare('PRAGMA table_info(games)').all().map((c) => c.name);
+if (!gameColumns.includes('started_at')) {
+  db.exec('ALTER TABLE games ADD COLUMN started_at INTEGER');  // ms timestamp when the current question started
+}
 
 
 /* ==========================================================================
@@ -415,12 +423,20 @@ async function scoreAnswer(questionId, rawAnswer) {
    8. GAME FLOW HELPERS
    ========================================================================== */
 
-// Pick a random question that hasn't been asked in this game yet.
+// Pick the next question for a game, skipping ones already asked in it.
+// Questions that real players have answered least come first (brand-new questions have 0 plays),
+// with a random tiebreak, so freshly generated questions are served before old ones get repeated.
 function pickQuestion(askedIds) {
   const placeholders = askedIds.length ? askedIds.map(() => '?').join(',') : '-1';
 
   return db
-    .prepare(`SELECT id, text, category FROM questions WHERE id NOT IN (${placeholders}) ORDER BY RANDOM() LIMIT 1`)
+    .prepare(`
+      SELECT q.id, q.text, q.category
+      FROM questions q
+      WHERE q.id NOT IN (${placeholders})
+      ORDER BY (SELECT COALESCE(SUM(a.count), 0) FROM answers a WHERE a.question_id = q.id) ASC, RANDOM()
+      LIMIT 1
+    `)
     .get(...askedIds);
 }
 
@@ -465,23 +481,38 @@ app.post('/api/game', wrap(async (req, res) => {
   const gameId = crypto.randomUUID();
   const player = String(req.body.name || 'Anonymous').trim().slice(0, 20) || 'Anonymous';
 
-  db.prepare('INSERT INTO games (id, player, asked, current) VALUES (?, ?, ?, ?)')
-    .run(gameId, player, JSON.stringify([question.id]), question.id);
+  db.prepare('INSERT INTO games (id, player, asked, current, started_at) VALUES (?, ?, ?, ?, ?)')
+    .run(gameId, player, JSON.stringify([question.id]), question.id, Date.now());
 
-  res.json({ id: gameId, round: 1, rounds: ROUNDS, question });
+  res.json({ id: gameId, round: 1, rounds: ROUNDS, seconds: QUESTION_SECONDS, question });
 }));
 
 
+// BEGIN A QUESTION -----------------------------------------------------------
+// The browser calls this the moment a question appears on screen, so the 20 seconds
+// start when the player can actually see it (not while they read the previous results).
+app.post('/api/game/:id/begin', (req, res) => {
+  db.prepare('UPDATE games SET started_at = ? WHERE id = ? AND done = 0').run(Date.now(), req.params.id);
+  res.json({ ok: true });
+});
+
+
 // SUBMIT AN ANSWER -----------------------------------------------------------
-// Body: { answer }   ->   { result, total, done, round?, next? }
+// Body: { answer } or { timedOut: true }   ->   { result, total, done, round?, next? }
 app.post('/api/game/:id/answer', wrap(async (req, res) => {
   const game = db.prepare('SELECT * FROM games WHERE id = ?').get(req.params.id);
   if (!game || game.done) {
     return res.status(404).json({ error: 'Game not found or already finished.' });
   }
 
-  // Score the answer to the current question
-  const result = await scoreAnswer(game.current, req.body.answer);
+  // Enforce the timer on the server too, so the browser can't be tricked into giving extra time.
+  const tooLate = game.started_at && Date.now() - game.started_at > QUESTION_SECONDS * 1000 + GRACE_MS;
+  const skipped = req.body.timedOut === true || Boolean(tooLate);
+
+  // A skipped question scores 0 and is not recorded; otherwise score the answer normally
+  const result = skipped
+    ? { valid: false, points: 0, skipped: true }
+    : await scoreAnswer(game.current, req.body.answer);
   const total = game.total + result.points;
   const roundsPlayed = game.round + 1;
 
@@ -504,8 +535,8 @@ app.post('/api/game/:id/answer', wrap(async (req, res) => {
   }
 
   asked.push(next.id);
-  db.prepare('UPDATE games SET total = ?, round = ?, asked = ?, current = ? WHERE id = ?')
-    .run(total, roundsPlayed, JSON.stringify(asked), next.id, game.id);
+  db.prepare('UPDATE games SET total = ?, round = ?, asked = ?, current = ?, started_at = ? WHERE id = ?')
+    .run(total, roundsPlayed, JSON.stringify(asked), next.id, Date.now(), game.id);
 
   res.json({ result, total, done: false, round: roundsPlayed + 1, next });
 }));
