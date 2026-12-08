@@ -29,6 +29,7 @@ const {
 
 const ROUNDS = 5;                        // questions per game
 const QUESTION_SECONDS = 20;             // time allowed per question
+const MAX_TRIES = 3;                     // attempts per question when an answer is rejected as invalid
 const GRACE_MS = 3000;                   // slack for network lag before the server treats an answer as late
 
 // Familiarity tiers and the points each is worth, from rarest to most obvious.
@@ -83,6 +84,9 @@ db.exec(`
 
 // Older databases don't have the question timer column yet: add it.
 const gameColumns = db.prepare('PRAGMA table_info(games)').all().map((c) => c.name);
+if (!gameColumns.includes('tries')) {
+  db.exec('ALTER TABLE games ADD COLUMN tries INTEGER DEFAULT 0');  // rejected attempts on the current question
+}
 if (!gameColumns.includes('started_at')) {
   db.exec('ALTER TABLE games ADD COLUMN started_at INTEGER');  // ms timestamp when the current question started
 }
@@ -223,11 +227,12 @@ const JUDGE_PROMPT = `You referee a game where players answer a tech question an
 ${TIER_GUIDE}
 
 You get a question, a player's answer, and "reference" answers with tiers already assigned. Use the reference to keep your scale consistent.
-Reply with ONLY JSON: {"valid": boolean, "match": string|null, "canonical": string, "tier": string}
+Reply with ONLY JSON: {"valid": boolean, "match": string|null, "canonical": string, "tier": string, "reason": string}
 - valid=false (and tier "invalid") for gibberish, off-topic answers, non-answers or abuse.
 - match = the reference answer that means the same thing (typo, abbreviation, synonym), copied exactly, otherwise null.
 - canonical = a short, cleanly capitalized form of the answer.
-- tier = one of plankton, krill, fish, squid, deep_cut, too_clever.`;
+- tier = one of plankton, krill, fish, squid, deep_cut, too_clever.
+- reason = when valid=false, a very short reason shown to the player (max 8 words, e.g. "Not related to technology"); otherwise an empty string.`;
 
 
 /* ==========================================================================
@@ -337,7 +342,7 @@ async function scoreAnswer(questionId, rawAnswer) {
   const text = String(rawAnswer || '').trim().slice(0, 60);
 
   // Empty answer: nothing to score
-  if (!norm(text)) return { valid: false, points: 0 };
+  if (!norm(text) || /^(.)\1+$/.test(text)) return { valid: false, points: 0, reason: 'Type a real answer.' };  // instant local check, no LLM needed
 
   const rows = db.prepare('SELECT * FROM answers WHERE question_id = ?').all(questionId);
 
@@ -365,7 +370,9 @@ async function scoreAnswer(questionId, rawAnswer) {
       );
 
       // Gibberish / off-topic: zero points
-      if (!verdict.valid || verdict.tier === 'invalid') return { valid: false, points: 0 };
+      if (!verdict.valid || verdict.tier === 'invalid') {
+        return { valid: false, points: 0, reason: String(verdict.reason || 'That doesn’t look like a valid answer.').slice(0, 80) };
+      }
 
       const same = rows.find((r) => r.canonical === verdict.match);
       if (same) {
@@ -498,7 +505,9 @@ app.post('/api/game/:id/begin', (req, res) => {
 
 
 // SUBMIT AN ANSWER -----------------------------------------------------------
-// Body: { answer } or { timedOut: true }   ->   { result, total, done, round?, next? }
+// Body: { answer } or { timedOut: true }
+//   ->   { result, total, done, round?, next? }
+//   or   { retry: true, reason, triesLeft } when the answer was rejected and the player may try again
 app.post('/api/game/:id/answer', wrap(async (req, res) => {
   const game = db.prepare('SELECT * FROM games WHERE id = ?').get(req.params.id);
   if (!game || game.done) {
@@ -510,9 +519,24 @@ app.post('/api/game/:id/answer', wrap(async (req, res) => {
   const skipped = req.body.timedOut === true || Boolean(tooLate);
 
   // A skipped question scores 0 and is not recorded; otherwise score the answer normally
+  const checkStart = Date.now();
   const result = skipped
     ? { valid: false, points: 0, skipped: true }
     : await scoreAnswer(game.current, req.body.answer);
+
+  // Invalid answer with tries left: let the player try again instead of scoring 0.
+  if (!skipped && !result.valid) {
+    const tries = (game.tries || 0) + 1;
+
+    if (tries < MAX_TRIES) {
+      // Give back the time spent checking, so waiting on the AI never eats into the player's 20 seconds
+      db.prepare('UPDATE games SET tries = ?, started_at = started_at + ? WHERE id = ?')
+        .run(tries, Date.now() - checkStart, game.id);
+
+      return res.json({ retry: true, reason: result.reason, triesLeft: MAX_TRIES - tries });
+    }
+    // Out of tries: fall through and score the question 0
+  }
   const total = game.total + result.points;
   const roundsPlayed = game.round + 1;
 
@@ -535,7 +559,7 @@ app.post('/api/game/:id/answer', wrap(async (req, res) => {
   }
 
   asked.push(next.id);
-  db.prepare('UPDATE games SET total = ?, round = ?, asked = ?, current = ?, started_at = ? WHERE id = ?')
+  db.prepare('UPDATE games SET total = ?, round = ?, asked = ?, current = ?, started_at = ?, tries = 0 WHERE id = ?')
     .run(total, roundsPlayed, JSON.stringify(asked), next.id, Date.now(), game.id);
 
   res.json({ result, total, done: false, round: roundsPlayed + 1, next });

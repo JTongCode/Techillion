@@ -189,7 +189,7 @@ function reveal(r) {
     $('#msg').textContent = t.note + (r.others > 0 ? ` ${r.others} other player${r.others > 1 ? 's' : ''} said this too.` : '');
     ladder(r);
   } else {
-    $('#msg').textContent = r.skipped ? 'Out of oxygen! Question skipped, 0 points.' : 'That didn’t count. Stay on topic to score.';
+    $('#msg').textContent = r.skipped ? 'Out of oxygen! Question skipped, 0 points.' : `That didn’t count${r.reason ? ': ' + r.reason : '. Stay on topic to score.'}`;
     $('#bars').replaceChildren();
   }
   $('#next').textContent = state.done ? 'See final depth' : 'Next prompt';
@@ -231,15 +231,26 @@ $('#go').onclick = async () => {
 async function submit(timedOut = false) {
   if ($('#send').disabled) return;
   if (!timedOut && !$('#ans').value.trim()) { $('#err1').textContent = 'Type an answer first.'; return; }
+  const remaining = Math.max(0, deadline - Date.now());   // time left, so the clock can resume after a rejected answer
   clearInterval(timerId);
-  $('#send').disabled = true;
+  $('#send').disabled = true; $('#send').textContent = 'Checking…'; $('#err1').textContent = '';
   try {
     state = await api(`game/${game.id}/answer`, timedOut ? { timedOut: true } : { answer: $('#ans').value });
+
+    // Answer rejected but tries remain: resume the clock where it stopped and let them retype
+    if (state.retry) {
+      deadline = Date.now() + remaining;
+      timerId = setInterval(tick, 100);
+      $('#err1').textContent = `Not valid: ${state.reason} ${state.triesLeft} ${state.triesLeft > 1 ? 'tries' : 'try'} left.`;
+      $('#ans').focus(); $('#ans').select();
+      $('#send').disabled = false; $('#send').textContent = 'Lock in';
+      return;
+    }
     const r = state.result;
     log.push(r.valid ? { tier: r.tier, points: r.points } : { tier: null, points: 0 });
     reveal(r); show('reveal');
   } catch (e) { $('#err1').textContent = e.message; }
-  $('#send').disabled = false;
+  $('#send').disabled = false; $('#send').textContent = 'Lock in';
 }
 $('#send').onclick = () => submit(expired);
 $('#ans').addEventListener('keydown', e => e.key === 'Enter' && $('#send').click());
