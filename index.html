@@ -1,0 +1,315 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Off the Grid: the tech answer nobody else gave</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:wght@500;800&family=Instrument+Sans:wght@400;600&display=swap" rel="stylesheet">
+  <style>
+    :root {
+      --paper: #eef0f3;
+      --ink: #18202c;
+      --muted: #5d6878;
+      --cobalt: #2540e8;
+      --amber: #ffb41f;
+      --line: #c9ced8;
+      --card: #fff;
+    }
+
+    @media (prefers-color-scheme: dark) {
+      :root {
+        --paper: #121722;
+        --ink: #eef0f3;
+        --muted: #9aa5b6;
+        --line: #2c3547;
+        --card: #1a2130;
+        --cobalt: #7d92ff;
+      }
+    }
+
+    * {
+      box-sizing: border-box;
+    }
+
+    body {
+      margin: 0;
+      background: var(--paper);
+      color: var(--ink);
+      font: 17px/1.5 "Instrument Sans", system-ui, sans-serif;
+    }
+
+    main {
+      max-width: 620px;
+      margin: 0 auto;
+      padding: 40px 20px 64px;
+    }
+
+    h1,
+    h2,
+    .big {
+      font-family: "Bricolage Grotesque", system-ui, sans-serif;
+      line-height: 1.05;
+      margin: 0;
+    }
+
+    h1 {
+      font-size: clamp(40px, 9vw, 64px);
+      font-weight: 800;
+      letter-spacing: -.02em;
+    }
+
+    h2 {
+      font-size: clamp(26px, 5vw, 34px);
+      font-weight: 500;
+    }
+
+    p.sub {
+      color: var(--muted);
+      margin: 12px 0 28px;
+    }
+
+    section[hidden] {
+      display: none;
+    }
+
+    input {
+      width: 100%;
+      font: inherit;
+      padding: 14px 16px;
+      border: 2px solid var(--line);
+      border-radius: 10px;
+      background: var(--card);
+      color: var(--ink);
+    }
+
+    input:focus,
+    button:focus-visible {
+      outline: 3px solid var(--cobalt);
+      outline-offset: 2px;
+    }
+
+    button {
+      font: 600 17px "Instrument Sans", sans-serif;
+      padding: 14px 22px;
+      border: 0;
+      border-radius: 10px;
+      background: var(--cobalt);
+      color: #fff;
+      cursor: pointer;
+      margin-top: 12px;
+    }
+
+    button:disabled {
+      opacity: .5;
+      cursor: wait;
+    }
+
+    .row {
+      display: flex;
+      justify-content: space-between;
+      color: var(--muted);
+      font-size: 15px;
+      margin-bottom: 18px;
+    }
+
+    .big {
+      font-size: 96px;
+      font-weight: 800;
+      color: var(--cobalt);
+    }
+
+    .bar {
+      display: grid;
+      grid-template-columns: minmax(90px, 35%) 1fr 52px;
+      gap: 10px;
+      align-items: center;
+      margin: 8px 0;
+      font-size: 15px;
+    }
+
+    .bar i {
+      display: block;
+      height: 14px;
+      border-radius: 7px;
+      background: var(--line);
+    }
+
+    .bar.mine i {
+      background: var(--amber);
+    }
+
+    .bar.mine b {
+      font-weight: 600;
+    }
+
+    .bar span:last-child {
+      text-align: right;
+      color: var(--muted);
+    }
+
+    ol {
+      padding-left: 22px;
+    }
+
+    li {
+      margin: 4px 0;
+    }
+
+    .err {
+      color: #c0392b;
+      min-height: 1.4em;
+      margin-top: 10px;
+    }
+  </style>
+</head>
+<body>
+  <main>
+    <section id="start">
+      <h1>Off the grid</h1>
+      <p class="sub">Five tech questions. The fewer people who give your answer, the more you score.</p>
+      <input id="name" maxlength="20" placeholder="Your name" autocomplete="nickname">
+      <button id="go">Start playing</button>
+      <div class="err" id="err0"></div>
+      <h2 style="margin-top:40px">Top scores</h2>
+      <ol id="lb0"></ol>
+    </section>
+
+    <section id="play" hidden>
+      <div class="row">
+        <span id="round"></span>
+        <span id="cat"></span>
+      </div>
+      <h2 id="q"></h2>
+      <p class="sub">Keep it short: one to four words.</p>
+      <input id="ans" maxlength="60" placeholder="Your answer" autocomplete="off">
+      <button id="send">Lock in answer</button>
+      <div class="err" id="err1"></div>
+    </section>
+
+    <section id="reveal" hidden>
+      <div class="big" id="pts"></div>
+      <p id="msg" class="sub"></p>
+      <div id="bars"></div>
+      <button id="next">Next question</button>
+    </section>
+
+    <section id="end" hidden>
+      <p class="sub">Final score</p>
+      <div class="big" id="final"></div>
+      <h2 style="margin-top:28px">Top scores</h2>
+      <ol id="lb1"></ol>
+      <button id="again">Play again</button>
+    </section>
+  </main>
+  <script>
+    const $ = s => document.querySelector(s);
+    const show = n => ['start', 'play', 'reveal', 'end'].forEach(s => $('#'+s).hidden = s !== n);
+    let game, state;
+
+    async function api(path, body) {
+      const r = await fetch('/api/' + path, body ? {
+        method: 'POST',
+        headers: {'Content-Type': 'application/json'},
+        body: JSON.stringify(body)
+      } : undefined);
+      const d = await r.json();
+      if (!r.ok) throw new Error(d.error || 'Something went wrong. Try again.');
+      return d;
+    }
+
+    async function board(el) {
+      const rows = await api('leaderboard');
+      el.replaceChildren(...rows.map(r => Object.assign(document.createElement('li'), {
+        textContent: `${r.player}: ${r.total}`
+      })));
+      if (!rows.length) el.textContent = 'No scores yet. Be the first.';
+    }
+
+    function ask(round, q) {
+      $('#round').textContent = `Question ${round} of ${game.rounds}`;
+      $('#cat').textContent = q.category || '';
+      $('#q').textContent = q.text;
+      $('#ans').value = '';
+      $('#err1').textContent = '';
+      show('play');
+      $('#ans').focus();
+    }
+
+    function bars(result) {
+      const rows = [...result.top];
+      if (!rows.some(r => r.mine)) rows.push({
+        label: result.label,
+        pct: result.pct,
+        mine: true
+      });
+      const max = Math.max(...rows.map(r => r.pct), 1);
+      $('#bars').replaceChildren(...rows.map(r => {
+        const d = document.createElement('div');
+        d.className = 'bar' + (r.mine ? ' mine' : '');
+        const l = document.createElement('b');
+        l.textContent = r.label + (r.mine ? ' (you)' : '');
+        const i = document.createElement('i');
+        i.style.background = '';
+        i.style.width = Math.max(4, r.pct / max * 100) + '%';
+        const p = document.createElement('span');
+        p.textContent = r.pct + '%';
+        d.append(l, document.createElement('span'), p);
+        d.children[1].append(i);
+        return d;
+      }));
+    }
+
+    $('#go').onclick = async () => {
+      $('#go').disabled = true;
+      $('#err0').textContent = '';
+      try {
+        game = await api('game', {name: $('#name').value});
+        ask(1, game.question);
+      } catch (e) {
+        $('#err0').textContent = e.message;
+      }
+      $('#go').disabled = false;
+    };
+
+    $('#send').onclick = async () => {
+      if (!$('#ans').value.trim()) {
+        $('#err1').textContent = 'Type an answer first.';
+        return;
+      }
+      $('#send').disabled = true;
+      try {
+        state = await api(`game/${game.id}/answer`, {answer: $('#ans').value});
+        const r = state.result;
+        $('#pts').textContent = '+' + r.points;
+        $('#msg').textContent = r.valid
+          ? `${r.pct}% of players gave "${r.label}".`
+          : "That didn't count. Stay on topic to score.";
+        bars(r.valid ? r : {top: [], label: '', pct: 0});
+        if (!r.valid) $('#bars').replaceChildren();
+        $('#next').textContent = state.done ? 'See final score' : 'Next question';
+        show('reveal');
+      } catch (e) {
+        $('#err1').textContent = e.message;
+      }
+      $('#send').disabled = false;
+    };
+
+    $('#ans').addEventListener('keydown', e => e.key === 'Enter' && $('#send').click());
+
+    $('#next').onclick = async () => {
+      if (!state.done) return ask(state.round, state.next);
+      $('#final').textContent = state.total;
+      show('end');
+      board($('#lb1'));
+    };
+
+    $('#again').onclick = () => {
+      show('start');
+      board($('#lb0'));
+    };
+
+    board($('#lb0'));
+  </script>
+</body>
+</html>
