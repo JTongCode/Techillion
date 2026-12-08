@@ -304,6 +304,17 @@ if (!ai && !db.prepare('SELECT 1 FROM questions').get()) {
   FALLBACK_QUESTIONS.forEach(([text, category]) => insert.run(text, category));
 }
 
+// With an LLM configured, remove any fallback questions saved earlier by a run that had no API key.
+// (Answers are deleted first, because we need the question ids to find them.)
+if (ai) {
+  const deleteAnswers = db.prepare('DELETE FROM answers WHERE question_id IN (SELECT id FROM questions WHERE text = ?)');
+  const deleteQuestion = db.prepare('DELETE FROM questions WHERE text = ?');
+  FALLBACK_QUESTIONS.forEach(([text]) => {
+    deleteAnswers.run(text);
+    deleteQuestion.run(text);
+  });
+}
+
 
 /* ==========================================================================
    7. SCORING
