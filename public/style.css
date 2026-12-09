@@ -1,0 +1,461 @@
+/* ==========================================================================
+   1. THEME & BASE (colors, fonts, page background)
+   ========================================================================== */
+
+:root {
+  --abyss: #050b16;
+  --line: #1d4a6e;
+  --ink: #dff3ff;
+  --muted: #7f98b3;
+  --cyan: #3fd0e6;
+  --pink: #ff4f81;
+  --gold: #ffd166;
+}
+
+* {
+  box-sizing: border-box;
+}
+
+html {
+  background: var(--abyss);
+}
+
+body {
+  margin: 0;
+  min-height: 100vh;
+  color: var(--ink);
+  font: 22px/1.25 "VT323",ui-monospace,Menlo,monospace;
+  overflow-x: hidden;
+  background: radial-gradient(ellipse 80% 40% at 50% -5%,#1b5a86 0%,transparent 70%),linear-gradient(#0b2a4a 0%,#08182e 45%,var(--abyss) 100%) fixed;
+}
+
+body::after {
+  content: "";
+  position: fixed;
+  inset: 0;
+  pointer-events: none;
+  z-index: 9;
+  background: repeating-linear-gradient(0deg,rgba(0,0,0,.22) 0 1px,transparent 1px 3px);
+}
+
+/* ==========================================================================
+   2. BACKGROUND EFFECTS (rising bubbles, scanlines)
+   ========================================================================== */
+
+.bub {
+  position: fixed;
+  bottom: -30px;
+  border: 2px solid rgba(63,208,230,.35);
+  border-radius: 50%;
+  animation: rise linear infinite;
+  pointer-events: none;
+}
+
+@keyframes rise {
+  to {
+    transform: translateY(-110vh) translateX(18px);
+    opacity: 0;
+  }
+}
+
+/* ==========================================================================
+   3. LAYOUT & HEADER (page container, logo, labels)
+   ========================================================================== */
+
+main {
+  position: relative;
+  z-index: 2;
+  max-width: 680px;
+  margin: 0 auto;
+  padding: 28px 20px 80px;
+}
+
+section:not([hidden]) {
+  animation: in .35s ease-out;
+}
+
+@keyframes in {
+  from {
+    opacity: 0;
+    transform: translateY(10px);
+  }
+}
+
+.top {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  gap: 12px;
+  margin-bottom: 26px;
+}
+
+.logo {
+  margin: 0;
+  font: 700 clamp(28px,8vw,50px)/1 "Silkscreen",monospace;
+  letter-spacing: .04em;
+  text-shadow: 3px 0 var(--pink),-3px 0 var(--cyan);
+  animation: glitch 6s steps(1) infinite;
+}
+
+@keyframes glitch {
+  0%,92%,100% {
+    text-shadow: 3px 0 var(--pink),-3px 0 var(--cyan);
+  }
+  94% {
+    text-shadow: -5px 0 var(--pink),5px 0 var(--cyan);
+  }
+  96% {
+    text-shadow: 6px 1px var(--pink),-2px -1px var(--cyan);
+  }
+}
+
+.tag,
+.lbl,
+.hud,
+.depth {
+  font: 400 13px "Silkscreen",monospace;
+  letter-spacing: .2em;
+  text-transform: uppercase;
+  color: var(--muted);
+}
+
+.lbl {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  margin: 34px 0 12px;
+}
+
+.lbl::after {
+  content: "";
+  flex: 1;
+  border-top: 1px dashed var(--line);
+}
+
+.lead {
+  font-size: 28px;
+  margin: 0 0 22px;
+  max-width: 30em;
+}
+
+/* ==========================================================================
+   4. PLAY SCREEN (question panel, oxygen timer bar)
+   ========================================================================== */
+
+.panel {
+  border: 2px solid var(--line);
+  background: rgba(7,21,38,.78);
+  padding: 18px 20px;
+  box-shadow: 0 0 0 2px var(--abyss),0 0 26px rgba(63,208,230,.12);
+}
+
+h2#q {
+  margin: 0 0 4px;
+  font: 400 clamp(30px,6vw,42px)/1.05 "VT323",monospace;
+  color: #fff;
+}
+
+.hint {
+  margin: 0;
+  color: var(--muted);
+}
+
+.hud {
+  display: flex;
+  justify-content: space-between;
+}
+
+.o2 {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin: 10px 0 20px;
+}
+
+.o2 b {
+  font: 700 13px "Silkscreen",monospace;
+  color: var(--cyan);
+  min-width: 3ch;
+}
+
+.timer {
+  flex: 1;
+  height: 16px;
+  border: 2px solid var(--line);
+  padding: 2px;
+  background: #04101f;
+}
+
+.timer i {
+  display: block;
+  height: 100%;
+  width: 100%;
+  background: repeating-linear-gradient(90deg,var(--cyan) 0 8px,transparent 8px 10px);
+  transition: width .1s linear;
+}
+
+.timer.low i {
+  background: repeating-linear-gradient(90deg,var(--pink) 0 8px,transparent 8px 10px);
+  animation: blink .5s steps(2) infinite;
+}
+
+@keyframes blink {
+  50% {
+    opacity: .45;
+  }
+}
+
+/* ==========================================================================
+   5. INPUTS & BUTTONS
+   ========================================================================== */
+
+.prompt {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin: 18px 0 6px;
+  padding: 4px 14px;
+  border: 2px solid var(--line);
+  background: #04101f;
+}
+
+.prompt:focus-within {
+  border-color: var(--cyan);
+  box-shadow: 0 0 16px rgba(63,208,230,.3);
+}
+
+.prompt span {
+  color: var(--pink);
+  font-size: 30px;
+}
+
+input {
+  flex: 1;
+  min-width: 0;
+  padding: 8px 0;
+  border: 0;
+  outline: 0;
+  background: none;
+  color: var(--cyan);
+  font: inherit;
+  font-size: 30px;
+}
+
+input::placeholder {
+  color: #35566f;
+}
+
+button {
+  margin-top: 16px;
+  padding: 16px 26px;
+  border: 2px solid var(--abyss);
+  background: var(--pink);
+  color: #1a0610;
+  font: 700 14px "Silkscreen",monospace;
+  letter-spacing: .18em;
+  text-transform: uppercase;
+  cursor: pointer;
+  box-shadow: 0 5px 0 #8a1f45;
+}
+
+button:active {
+  transform: translateY(4px);
+  box-shadow: 0 1px 0 #8a1f45;
+}
+
+button.ghost {
+  background: transparent;
+  color: var(--cyan);
+  border-color: var(--cyan);
+  box-shadow: 0 5px 0 #0d4656;
+}
+
+button:disabled {
+  opacity: .5;
+  cursor: wait;
+}
+
+button:focus-visible {
+  outline: 3px solid var(--gold);
+  outline-offset: 3px;
+}
+
+.btns {
+  display: flex;
+  gap: 12px;
+}
+
+.btns button {
+  flex: 1;
+}
+
+.err {
+  min-height: 1.3em;
+  margin-top: 10px;
+  color: var(--pink);
+}
+
+/* ==========================================================================
+   6. RESULTS SCREEN (big score, tier ladder)
+   ========================================================================== */
+
+.score {
+  font: 700 clamp(72px,20vw,124px)/1 "Silkscreen",monospace;
+  color: var(--tc,var(--cyan));
+  text-shadow: 4px 4px 0 rgba(0,0,0,.4),0 0 32px color-mix(in srgb,var(--tc,var(--cyan)) 45%,transparent);
+}
+
+.tline {
+  display: flex;
+  align-items: baseline;
+  gap: 14px;
+  flex-wrap: wrap;
+  margin: 6px 0 4px;
+}
+
+.tname {
+  font: 700 20px "Silkscreen",monospace;
+  letter-spacing: .1em;
+  color: var(--tc);
+}
+
+.depth {
+  color: var(--cyan);
+}
+
+.note {
+  font-size: 26px;
+  margin: 4px 0 0;
+}
+
+.tier {
+  display: grid;
+  grid-template-columns: 42px 70px 1fr;
+  align-items: center;
+  gap: 6px;
+  padding: 9px 12px;
+  border-bottom: 1px solid #12304d;
+}
+
+.tier.mine {
+  background: color-mix(in srgb,var(--tc) 15%,transparent);
+  box-shadow: inset 4px 0 0 var(--tc);
+}
+
+.tier .ic {
+  font-size: 26px;
+}
+
+.tier .pt {
+  font: 700 13px "Silkscreen",monospace;
+  color: var(--tc);
+}
+
+.tier b {
+  font-weight: 400;
+  color: var(--tc);
+}
+
+.tier small {
+  display: block;
+  font-size: 19px;
+  color: var(--muted);
+}
+
+/* ==========================================================================
+   7. FINAL SCREEN (dive log, leaderboard)
+   ========================================================================== */
+
+.sea {
+  position: relative;
+  height: 250px;
+  margin-bottom: 44px;
+  border-top: 2px solid var(--cyan);
+  background: linear-gradient(rgba(63,208,230,.12),rgba(5,11,22,0));
+}
+
+.col {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+}
+
+.col .ln {
+  position: absolute;
+  left: 50%;
+  top: 0;
+  width: 2px;
+  margin-left: -1px;
+  background: var(--tc);
+  opacity: .7;
+}
+
+.col .ic {
+  position: absolute;
+  left: 50%;
+  font-size: 26px;
+  transform: translate(-50%,-50%);
+  filter: drop-shadow(0 0 8px var(--tc));
+}
+
+.col .p {
+  position: absolute;
+  left: calc(50% + 20px);
+  font: 700 12px "Silkscreen",monospace;
+  color: var(--tc);
+  transform: translateY(-50%);
+}
+
+.col .n {
+  position: absolute;
+  bottom: -30px;
+  width: 100%;
+  text-align: center;
+  font: 12px "Silkscreen",monospace;
+  color: var(--muted);
+}
+
+.lb {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  counter-reset: r;
+}
+
+.lb li {
+  counter-increment: r;
+  display: flex;
+  gap: 14px;
+  padding: 8px 2px;
+  border-bottom: 1px solid #12304d;
+}
+
+.lb li::before {
+  content: counter(r);
+  min-width: 2ch;
+  font: 700 13px "Silkscreen",monospace;
+  color: var(--cyan);
+  padding-top: 5px;
+}
+
+.lb .nm {
+  flex: 1;
+}
+
+.lb .sc {
+  color: var(--gold);
+  font-size: 26px;
+}
+
+/* ==========================================================================
+   8. ACCESSIBILITY (reduced motion)
+   ========================================================================== */
+
+@media (prefers-reduced-motion:reduce) {
+  .bub {
+    display: none;
+  }
+  * {
+    animation: none!important;
+  }
+}
